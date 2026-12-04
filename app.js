@@ -10,11 +10,12 @@ const DENOMINATIONS = [
   { value: 1,     label: '¥1',      type: 'coin' }
 ];
 
-const STORAGE_KEY = 'koguchi_counter_data_v1';
+const STORAGE_KEY = 'koguchi_counter_data_v2';
 
 let state = {
   counts: {},
-  floatAmount: 0
+  floatAmount: 0,
+  showPlus10: false
 };
 
 function loadState() {
@@ -24,6 +25,7 @@ function loadState() {
       const parsed = JSON.parse(saved);
       state.counts = parsed.counts || {};
       state.floatAmount = Number(parsed.floatAmount) || 0;
+      state.showPlus10 = Boolean(parsed.showPlus10);
     }
   } catch (e) {}
 }
@@ -53,9 +55,10 @@ function renderList() {
       <div class="denom-label">${denom.label}</div>
       <div class="denom-controls">
         <button type="button" class="btn-step" data-action="dec" data-val="${denom.value}" aria-label="${denom.label}を1枚減らす">−</button>
-        <input type="number" class="count-input" inputmode="numeric" min="0"
+        <input type="number" class="count-input" inputmode="numeric" pattern="[0-9]*" min="0"
           data-val="${denom.value}" value="${count === 0 ? '' : count}" placeholder="0" aria-label="${denom.label}の枚数">
         <button type="button" class="btn-step" data-action="inc" data-val="${denom.value}" aria-label="${denom.label}を1枚増やす">＋</button>
+        <button type="button" class="btn-plus10" data-action="inc10" data-val="${denom.value}" aria-label="${denom.label}を10枚増やす">+10</button>
       </div>
       <div class="denom-subtotal ${count === 0 ? 'is-zero' : ''}" id="sub-${denom.value}">
         ${formatYen(denom.value * count)}
@@ -69,7 +72,14 @@ function renderList() {
     }
   });
 
-  document.getElementById('floatInput').value = state.floatAmount === 0 ? '' : state.floatAmount;
+  const floatInput = document.getElementById('floatInput');
+  floatInput.value = state.floatAmount === 0 ? '' : state.floatAmount;
+  if (state.floatAmount > 0) {
+    document.getElementById('floatDetails').open = true;
+  }
+
+  document.body.classList.toggle('show-plus10', state.showPlus10);
+  document.getElementById('quickModeBtn').setAttribute('aria-pressed', String(state.showPlus10));
 }
 
 function updateTotals() {
@@ -95,14 +105,18 @@ function updateTotals() {
 
   const grandTotal = billTotal + coinTotal;
   const netTotal = grandTotal - state.floatAmount;
+  const formattedNet = (netTotal < 0 ? '-' : '') + formatYen(Math.abs(netTotal));
 
   document.getElementById('grandTotal').textContent = formatYen(grandTotal);
   document.getElementById('billTotal').textContent = formatYen(billTotal);
   document.getElementById('coinTotal').textContent = formatYen(coinTotal);
 
   const netEl = document.getElementById('netTotal');
-  netEl.textContent = (netTotal < 0 ? '-' : '') + formatYen(Math.abs(netTotal));
+  const netBadgeEl = document.getElementById('netTotalBadge');
+  netEl.textContent = formattedNet;
+  netBadgeEl.textContent = formattedNet;
   netEl.style.color = netTotal < 0 ? 'var(--danger)' : 'var(--text-main)';
+  netBadgeEl.style.color = netTotal < 0 ? 'var(--danger)' : 'var(--text-main)';
 
   saveState();
 }
@@ -125,7 +139,7 @@ function showToast(message) {
   toast.classList.add('show');
   setTimeout(() => {
     toast.classList.remove('show');
-  }, 2000);
+  }, 1800);
 }
 
 function copySummary() {
@@ -165,13 +179,31 @@ document.addEventListener('DOMContentLoaded', () => {
   updateTotals();
 
   document.body.addEventListener('click', (e) => {
-    const stepBtn = e.target.closest('.btn-step');
+    const stepBtn = e.target.closest('.btn-step, .btn-plus10');
     if (stepBtn) {
       const val = Number(stepBtn.dataset.val);
       const action = stepBtn.dataset.action;
       const current = state.counts[val] || 0;
-      const next = action === 'inc' ? current + 1 : Math.max(0, current - 1);
+      let next = current;
+      if (action === 'inc') next = current + 1;
+      if (action === 'inc10') next = current + 10;
+      if (action === 'dec') next = Math.max(0, current - 1);
       updateCount(val, next);
+      return;
+    }
+
+    const presetBtn = e.target.closest('.btn-preset');
+    if (presetBtn) {
+      const amount = Number(presetBtn.dataset.float) || 0;
+      state.floatAmount = amount;
+      document.getElementById('floatInput').value = amount;
+      updateTotals();
+    }
+  });
+
+  document.body.addEventListener('focusin', (e) => {
+    if (e.target.classList.contains('count-input') || e.target.id === 'floatInput') {
+      e.target.select();
     }
   });
 
@@ -183,6 +215,13 @@ document.addEventListener('DOMContentLoaded', () => {
       state.floatAmount = Math.max(0, Math.floor(Number(e.target.value) || 0));
       updateTotals();
     }
+  });
+
+  document.getElementById('quickModeBtn').addEventListener('click', () => {
+    state.showPlus10 = !state.showPlus10;
+    document.body.classList.toggle('show-plus10', state.showPlus10);
+    document.getElementById('quickModeBtn').setAttribute('aria-pressed', String(state.showPlus10));
+    saveState();
   });
 
   document.getElementById('resetBtn').addEventListener('click', () => {
