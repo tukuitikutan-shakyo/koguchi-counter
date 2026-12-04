@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>小口数え君</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0055a5">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <h1>小口数え君</h1>
+      <button type="button" id="resetBtn" class="btn-reset" aria-label="すべて0にリセット">リセット</button>
+    </div>
+    <div class="total-card">
+      <div class="total-main">
+        <span class="total-label">合計金額</span>
+        <span id="grandTotal" class="total-amount">¥0</span>
+      </div>
+      <div class="total-sub">
+        <span>紙幣: <strong id="billTotal">¥0</strong></span>
+        <span class="divider">/</span>
+        <span>硬貨: <strong id="coinTotal">¥0</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section aria-labelledby="heading-bills">
+      <h2 id="heading-bills" class="section-title">紙幣</h2>
+      <div id="billList" class="denomination-list"></div>
+    </section>
+
+    <section aria-labelledby="heading-coins">
+      <h2 id="heading-coins" class="section-title">硬貨</h2>
+      <div id="coinList" class="denomination-list"></div>
+    </section>
+
+    <section class="memo-section" aria-labelledby="heading-calc">
+      <h2 id="heading-calc" class="section-title">釣銭準備金の差し引き（任意）</h2>
+      <div class="float-card">
+        <div class="float-row">
+          <label for="floatInput">準備金（円）</label>
+          <input type="number" id="floatInput" inputmode="numeric" min="0" placeholder="0" class="float-input">
+        </div>
+        <div class="float-result">
+          <span>差引（売上分）</span>
+          <strong id="netTotal">¥0</strong>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <button type="button" id="copyBtn" class="btn-primary">集計結果をコピー</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">コピーしました</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
