@@ -25,17 +25,13 @@ function loadState() {
       state.counts = parsed.counts || {};
       state.floatAmount = Number(parsed.floatAmount) || 0;
     }
-  } catch (e) {
-    // ストレージ読み込み失敗時は初期値を使用
-  }
+  } catch (e) {}
 }
 
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    // 保存容量制限などのエラーは無視
-  }
+  } catch (e) {}
 }
 
 function formatYen(num) {
@@ -155,8 +151,7 @@ function copySummary() {
     lines.push(`差引売上：${net.toLocaleString()}円`);
   }
 
-  const text = lines.join('
-');
+  const text = lines.join('\n');
   navigator.clipboard.writeText(text).then(() => {
     showToast('集計結果をコピーしました');
   }).catch(() => {
